@@ -13,7 +13,9 @@
 #include <Encoder.h>
 #include "motor_control.h"
 
-
+const int restAngle = 115; // Bigger numbers go down
+const int liftAngle = 0; //smaller numbers go up
+const float rotations = 2.35; //Value used to determine how far open and closed the jaws actuate
 // Global variables for the stepper motor homing function (see below)
 volatile bool swPressed = false;  // Flag to indicate if the limit switch is pressed
 
@@ -24,23 +26,22 @@ Stepper stm(2048, 22, 26, 24, 28);
 // Initialize servo motor
 Servo svm;
 
-void setup() {
-  // Initialize communication interfaces
-  Serial.begin(115200);  // USB serial for debugging
-
-  /* Initialize the servo motor
-  Replace PIN with the pin number connected to the servo motor control signal.
-  The second and third parameters specify the minimum and maximum pulse widths
-  corresponding to 0 and 180 degrees. If your servo motor does not turn far
-  enough, try adjusting these values.
-   */
-  svm.attach(52, 500, 2500);
+int main(){
+init();
+initMotors();// Initialize the motors
+Serial.begin(115200);  // USB serial for debugging
+svm.attach(52, 500, 2500);
   
-  //Drive Function here
+//Drive Function here
   //driveFunction(); // drive to the block
-  servoClamp(); // grabs the block with the servo motor
+  servoLower();
+  stepperClamp(); // Clamp the block with the stepper
+  delay(1000);
+  servoLift(); // Lift the block with the servo
+  delay(1000);
+  servoLower(); // Lower the block with the servo
+  stepperOpen(); // Open the stepper to release the block
 }
-
 //Drive function that navigates the robot 
 void driveFunction() {
   Serial.println("Measuring distance");
@@ -55,16 +56,37 @@ void driveFunction() {
 
   delay(1000);
 }
- // Copilot Gen 
- //pos is ccw, neg is cw
-void servoClamp(){
-  while (true){
-  svm.write(70);    // Move servo to 90 degrees
-    delay(1000);     // Wait for servo to finish moving
-    //svm.write();  // Move servo to 180 degrees
-    delay(1000);
-  }
+//Negative values close the jaws
+//Positive values open the jaws
+void stepperClamp(){
+  int feedRate = rotations * 2048;
+  stm.setSpeed(10);  // Set speed to 10 RPM
+  stm.step(-feedRate);  // close jaw
+    delay(1000);     // Wait for 1 second  
 }
+void stepperOpen(){
+  int feedRate = rotations * 2048;
+  stm.setSpeed(10);  // Set speed to 10 RPM
+  stm.step(feedRate); // Open Jaw
+  delay(1000);     // Wait for 1 second
+}
+//Lifts the jaws using the servo motor
+void servoLift() {
+  for (int angle = svm.read(); angle >= liftAngle; angle--) {
+    svm.write(angle);
+    delay(50);
+  }
+  delay(1000);
+}
+
+void servoLower() {
+  for (int angle = svm.read(); angle <= restAngle; angle++) {
+    svm.write(angle);
+    delay(50);
+  }
+  delay(1000);
+}
+
 /**
  * Take 10 range measurements and return the average without the lowest and highest values.
  * @return Average distance in centimeters
@@ -106,46 +128,8 @@ void loop() {
 }
 
 /*******************************************************************************
- * Testing functions
- *******************************************************************************/
-
-// Test the stepper motor by rotating it 1 revolution clockwise and counterclockwise
-void testStepperMotor() {
-  stm.setSpeed(10);  // Set speed to 10 RPM
-  while (true) {
-    stm.step(2048);  // Rotate 1 revolution clockwise
-    delay(1000);     // Wait for 1 second
-    stm.step(-2048); // Rotate 1 revolution counterclockwise
-    delay(1000);     // Wait for 1 second
-  }
-}
-
-// Test the servo motor by moving it between 0 and 180 degrees
-void testServoMotor() {
-  while (true) {
-    svm.write(0);    // Move servo to 0 degrees
-    delay(1000);     // Wait for servo to finish moving
-    svm.write(180);  // Move servo to 180 degrees
-    delay(1000);
-  }
-}
-
-// Get range to target with ultrasonic sensor and print to serial monitor
-int testRangeSensor() {
-  while (true) {
-    int range = rangeToTarget();
-    Serial.print("Range to target: ");
-    Serial.print(range);
-    Serial.println(" cm");
-    delay(1000);
-
-  }
-}
-
-/*******************************************************************************
  * Helper functions
  *******************************************************************************/
-
 /**
  * Home a stepper motor by rotating until the limit switch is triggered,
  * then backing off slightly to release the switch and establish a known start position.
