@@ -41,7 +41,7 @@ svm.attach(52, 500, 2500);
   delay(500);
   servoLift(liftAngle); // Lift the block with the servo
   delay(500);
-  driveDistance(20);
+  driveDistance(20);// Drive to the drop-off location
   stepperMove(rotations); // Open the stepper to release the block
   servoLift(restAngle); // Lower the block with the servo
   
@@ -118,16 +118,7 @@ float rangeToFind() {
   for (int i = 1; i < 9; i++) {
     sum += distances[i];
   }
-
   return sum / 8.0;
-}
-
-
-void loop() {
-  // Testing functions. Uncomment the one you want to test.
-  // testStepperMotor();
-  //testServoMotor();
-  // testRangeSensor();
 }
 
 /*******************************************************************************
