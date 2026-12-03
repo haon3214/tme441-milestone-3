@@ -13,8 +13,8 @@
 #include <Encoder.h>
 #include "motor_control.h"
 
-const int restAngle = 115; // Bigger numbers go down
-const int liftAngle = 0; //smaller numbers go up
+const int restAngle = 125; // Bigger numbers go down
+const int liftAngle = 35; //smaller raise the lift height
 const float rotations = 2.35; //Value used to determine how far open and closed the jaws actuate
 // Global variables for the stepper motor homing function (see below)
 volatile bool swPressed = false;  // Flag to indicate if the limit switch is pressed
@@ -25,22 +25,26 @@ Stepper stm(2048, 22, 26, 24, 28);
 
 // Initialize servo motor
 Servo svm;
-
+Servo svm2;
 int main(){
 init();
 initMotors();// Initialize the motors
 Serial.begin(115200);  // USB serial for debugging
+delay(2000);
 svm.attach(52, 500, 2500);
+//svm2.attach(53, 500, 2500);
   
 //Drive Function here
-  //driveFunction(); // drive to the block
-  servoLower();
-  stepperClamp(); // Clamp the block with the stepper
-  delay(1000);
-  servoLift(); // Lift the block with the servo
-  delay(1000);
-  servoLower(); // Lower the block with the servo
-  stepperOpen(); // Open the stepper to release the block
+  driveFunction(); // drive to the block
+  servoLift(restAngle);
+  stepperMove(-rotations); // Clamp the block with the stepper
+  delay(500);
+  servoLift(liftAngle); // Lift the block with the servo
+  delay(500);
+  driveDistance(20);
+  stepperMove(rotations); // Open the stepper to release the block
+  servoLift(restAngle); // Lower the block with the servo
+  
 }
 //Drive function that navigates the robot 
 void driveFunction() {
@@ -50,7 +54,7 @@ void driveFunction() {
 
   Serial.println(distance);
 
-  //driveDistance(distance - 1);
+  driveDistance(distance);
 
   Serial.println("Drive complete");
 
@@ -58,32 +62,31 @@ void driveFunction() {
 }
 //Negative values close the jaws
 //Positive values open the jaws
-void stepperClamp(){
-  int feedRate = rotations * 2048;
-  stm.setSpeed(10);  // Set speed to 10 RPM
-  stm.step(-feedRate);  // close jaw
-    delay(1000);     // Wait for 1 second  
-}
-void stepperOpen(){
-  int feedRate = rotations * 2048;
-  stm.setSpeed(10);  // Set speed to 10 RPM
-  stm.step(feedRate); // Open Jaw
-  delay(1000);     // Wait for 1 second
-}
-//Lifts the jaws using the servo motor
-void servoLift() {
-  for (int angle = svm.read(); angle >= liftAngle; angle--) {
-    svm.write(angle);
-    delay(50);
-  }
+void stepperMove(float rotations) {
+  int steps = round(rotations * 2048);
+
+  stm.setSpeed(16);
+  stm.step(steps);
+
   delay(1000);
 }
 
-void servoLower() {
-  for (int angle = svm.read(); angle <= restAngle; angle++) {
-    svm.write(angle);
+
+//Lifts the jaws using the servo motor
+void servoLift(int targetAngle) {
+  int currentAngle = svm.read();
+
+  while (currentAngle != targetAngle) {
+    if (currentAngle < targetAngle) {
+      currentAngle++;
+    } else {
+      currentAngle--;
+    }
+
+    svm.write(currentAngle);
     delay(50);
   }
+
   delay(1000);
 }
 
