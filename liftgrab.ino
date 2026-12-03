@@ -1,51 +1,3 @@
-/* TME 441
-*  Milestone 3 - Object manipulation
-*
-*  This template includes example code to test your stepper and servo motors.
-*  Once you are done testing, you should create your own Arduino sketch and
-*  import the rest of your reusable code (motor_control.h and other *.ino files).
-* 
-*  @author Matthew Ford
-*  @version 2026
-*/
-#include <Stepper.h>
-#include <Servo.h>
-#include <Encoder.h>
-#include "motor_control.h"
-
-const int restAngle = 125; // Bigger numbers go down
-const int liftAngle = 35; //smaller raise the lift height
-const float rotations = 2.35; //Value used to determine how far open and closed the jaws actuate
-// Global variables for the stepper motor homing function (see below)
-volatile bool swPressed = false;  // Flag to indicate if the limit switch is pressed
-
-// Initialize stepper motor with 2048 steps per revolution
-// Replace In1, In2, In3, In4 with the pin numbers connected to the stepper motor driver
-Stepper stm(2048, 22, 26, 24, 28);
-
-// Initialize servo motor
-Servo svm;
-Servo svm2;
-int main(){
-init();
-initMotors();// Initialize the motors
-Serial.begin(115200);  // USB serial for debugging
-delay(2000);
-svm.attach(52, 500, 2500);
-//svm2.attach(53, 500, 2500);
-  
-//Drive Function here
-  driveFunction(); // drive to the block
-  servoLift(restAngle);
-  stepperMove(-rotations); // Clamp the block with the stepper
-  delay(500);
-  servoLift(liftAngle); // Lift the block with the servo
-  delay(500);
-  driveDistance(20);
-  stepperMove(rotations); // Open the stepper to release the block
-  servoLift(restAngle); // Lower the block with the servo
-  
-}
 //Drive function that navigates the robot 
 void driveFunction() {
   Serial.println("Measuring distance");
@@ -118,16 +70,7 @@ float rangeToFind() {
   for (int i = 1; i < 9; i++) {
     sum += distances[i];
   }
-
   return sum / 8.0;
-}
-
-
-void loop() {
-  // Testing functions. Uncomment the one you want to test.
-  // testStepperMotor();
-  //testServoMotor();
-  // testRangeSensor();
 }
 
 /*******************************************************************************
